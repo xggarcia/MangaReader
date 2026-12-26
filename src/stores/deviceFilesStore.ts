@@ -81,7 +81,7 @@ export const useDeviceFilesStore = create<DeviceFilesState>((set, get) => {
     },
 
     chooseFolder: async () => {
-      const folder = await getLibraryUseCases().pickComicsFolder();
+      const folder = await getLibraryUseCases().pickFolder();
       if (!folder) return;
       await useSettingsStore.getState().update({ comicsFolder: folder });
       set({ dismissed: null });

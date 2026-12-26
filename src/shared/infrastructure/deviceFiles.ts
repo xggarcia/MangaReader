@@ -28,6 +28,14 @@ interface DeviceFilesPlugin {
   abortExport(options: { id: string }): Promise<void>;
   shareExport(options: { path: string; title: string }): Promise<void>;
   saveExportToFolder(options: { path: string; folderUri: string }): Promise<{ uri: string }>;
+  createFolderFile(options: {
+    folderUri: string;
+    folder: string;
+    name: string;
+  }): Promise<{ id: string }>;
+  writeFolderFile(options: { id: string; data: string }): Promise<void>;
+  finishFolderFile(options: { id: string }): Promise<void>;
+  abortFolderFile(options: { id: string }): Promise<void>;
   openBackup(options: { uri: string }): Promise<{ id: string }>;
   nextBackupEntry(options: { id: string }): Promise<{ done: boolean; name?: string }>;
   extractBackupEntry(options: { id: string }): Promise<{ path: string }>;

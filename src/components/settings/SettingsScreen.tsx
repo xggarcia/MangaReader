@@ -3,6 +3,7 @@ import {
   BookOpen,
   Download,
   FolderOpen,
+  FolderOutput,
   Globe,
   HardDrive,
   Maximize,
@@ -30,6 +31,7 @@ import { useDeviceFilesStore } from '../../stores/deviceFilesStore';
 import { useLibraryStore } from '../../stores/libraryStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useTransferStore } from '../../stores/transferStore';
+import { CopyToFolderSheet } from '../library/CopyToFolderSheet';
 import { ExportSheet } from '../library/ExportSheet';
 import { SyncSettingsSection } from '../sync/SyncSettingsSection';
 import { OptimizeSheet } from '../library/OptimizeSheet';
@@ -37,7 +39,7 @@ import { GroupedSection, LinkRow, MenuRow, Row } from '../ui/GroupedList';
 import { LargeTitleScreen } from '../ui/LargeTitleScreen';
 import styles from './Settings.module.css';
 
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.0';
 
 export function SettingsScreen() {
   const { t, i18n } = useTranslation();
@@ -48,6 +50,7 @@ export function SettingsScreen() {
   const items = useLibraryStore((state) => state.items);
   const [optimizing, setOptimizing] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [copyingToFolder, setCopyingToFolder] = useState(false);
   const android = hasDeviceFiles();
   const folder = settings.getComicsFolder();
   const deleteOptions = DELETE_ORIGINALS.map((value) => ({
@@ -189,6 +192,14 @@ export function SettingsScreen() {
             onClick={() => setExporting(true)}
           />
         )}
+        {android && !items.isEmpty() && (
+          <LinkRow
+            icon={FolderOutput}
+            iconColor="#ff9500"
+            label={t('copyToFolder.title')}
+            onClick={() => setCopyingToFolder(true)}
+          />
+        )}
         <LinkRow
           icon={Download}
           iconColor="#5856d6"
@@ -202,6 +213,7 @@ export function SettingsScreen() {
       {exporting && (
         <ExportSheet title={t('transfer.export')} onClose={() => setExporting(false)} />
       )}
+      {copyingToFolder && <CopyToFolderSheet onClose={() => setCopyingToFolder(false)} />}
 
       <GroupedSection title={t('settings.privacy')} footer={t('settings.privacyText')}>
         <Row icon={ShieldCheck} iconColor="#34c759" label={t('settings.offline')}>

@@ -66,7 +66,8 @@ export function deleteOriginal({ deviceFileRepository }: DeviceFilesProps) {
     file.canDeleteOriginal() ? deviceFileRepository.delete(file) : false;
 }
 
-export function pickComicsFolder({ deviceFileRepository }: DeviceFilesProps) {
+/** System folder picker: the comics folder, or where to copy comics. */
+export function pickFolder({ deviceFileRepository }: DeviceFilesProps) {
   return (): Promise<ComicsFolder | null> => deviceFileRepository.pickFolder();
 }
 

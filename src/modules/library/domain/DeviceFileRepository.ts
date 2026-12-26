@@ -30,4 +30,19 @@ export interface DeviceFileRepository {
   /** Opens the system share sheet (Quick Share, Bluetooth…) for an exported library. */
   share(file: ExportedFile, title: string): Promise<void>;
   saveToFolder(file: ExportedFile, folderUri: string): Promise<void>;
+  /**
+   * Writes a file into a picked folder, inside `target.folder` (created when missing; "" for
+   * the folder itself). A partly written file is removed when it fails.
+   */
+  writeToFolder(
+    folderUri: string,
+    target: FolderFileTarget,
+    content: Blob,
+    onBytes?: (bytes: number) => void,
+  ): Promise<void>;
+}
+
+export interface FolderFileTarget {
+  folder: string;
+  name: string;
 }

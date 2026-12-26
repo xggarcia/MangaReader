@@ -45,8 +45,9 @@ import java.util.zip.ZipOutputStream;
 /**
  * Access to the user's files without any network or broad storage permission: a comics folder
  * granted through the system picker (Storage Access Framework), picked files that can be deleted
- * once imported, files opened or shared with the app, and library export files written from
- * chunks sent by the page and read back entry by entry.
+ * once imported, files opened or shared with the app, library export files written from
+ * chunks sent by the page and read back entry by entry, and comic copies written into a picked
+ * folder (to reach them from a computer).
  * JS side: src/shared/infrastructure/deviceFiles.ts
  */
 @CapacitorPlugin(name = "DeviceFiles")
@@ -62,6 +63,8 @@ public class DeviceFilesPlugin extends Plugin {
     private final Map<String, ZipOutputStream> exports = new HashMap<>();
     private final Map<String, File> exportFiles = new HashMap<>();
     private final Map<String, ZipInputStream> backups = new HashMap<>();
+    private final Map<String, OutputStream> folderFiles = new HashMap<>();
+    private final Map<String, Uri> folderFileUris = new HashMap<>();
     private final List<JSObject> receivedFiles = new ArrayList<>();
     private int nextId = 1;
 
@@ -463,6 +466,124 @@ public class DeviceFilesPlugin extends Plugin {
                 call.reject(e.getMessage(), isStorageFull(e) ? "STORAGE_FULL" : "EXPORT_FAILED");
             }
         });
+    }
+
+    // ---------- Comic copies: plain files written into a picked folder ----------
+
+    /**
+     * Creates a file in a sub-folder (created when missing; "" for the root) of a picked folder
+     * and points the binary channel at it, so the page can stream a comic into it.
+     */
+    @PluginMethod
+    public void createFolderFile(PluginCall call) {
+        String folderUri = call.getString("folderUri");
+        String folder = call.getString("folder", "");
+        String name = call.getString("name");
+        if (folderUri == null || name == null) {
+            call.reject("Missing folder or name");
+            return;
+        }
+        io.execute(() -> {
+            try {
+                Uri tree = Uri.parse(folderUri);
+                ContentResolver resolver = getContext().getContentResolver();
+                Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+                if (!folder.isEmpty()) parent = childFolder(tree, parent, folder);
+                Uri target = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name);
+                if (target == null) throw new IOException("Cannot create the file");
+                OutputStream out = resolver.openOutputStream(target);
+                if (out == null) throw new IOException("Cannot write the file");
+                OutputStream buffered = new BufferedOutputStream(out, BUFFER);
+                String id = "copy-" + (nextId++);
+                folderFiles.put(id, buffered);
+                folderFileUris.put(id, target);
+                BinaryChannel.setSink(buffered::write);
+                JSObject response = new JSObject();
+                response.put("id", id);
+                call.resolve(response);
+            } catch (SecurityException e) {
+                call.reject("No access to the folder", "NO_ACCESS");
+            } catch (Exception e) {
+                call.reject(e.getMessage(), isStorageFull(e) ? "STORAGE_FULL" : "WRITE_FAILED");
+            }
+        });
+    }
+
+    /** Base64 fallback for WebViews without the binary channel. */
+    @PluginMethod
+    public void writeFolderFile(PluginCall call) {
+        String id = call.getString("id");
+        String data = call.getString("data", "");
+        io.execute(() -> {
+            try {
+                OutputStream out = folderFiles.get(id);
+                if (out == null) throw new IOException("Unknown file " + id);
+                out.write(Base64.decode(data, Base64.DEFAULT));
+                call.resolve();
+            } catch (Exception e) {
+                call.reject(e.getMessage(), isStorageFull(e) ? "STORAGE_FULL" : "WRITE_FAILED");
+            }
+        });
+    }
+
+    @PluginMethod
+    public void finishFolderFile(PluginCall call) {
+        String id = call.getString("id");
+        io.execute(() -> {
+            OutputStream out = folderFiles.remove(id);
+            Uri target = folderFileUris.remove(id);
+            try {
+                if (out == null) throw new IOException("Unknown file " + id);
+                out.close();
+                call.resolve();
+            } catch (Exception e) {
+                deleteQuietly(target);
+                call.reject(e.getMessage(), isStorageFull(e) ? "STORAGE_FULL" : "WRITE_FAILED");
+            }
+        });
+    }
+
+    /** Discards a partly written copy. */
+    @PluginMethod
+    public void abortFolderFile(PluginCall call) {
+        String id = call.getString("id");
+        io.execute(() -> {
+            OutputStream out = folderFiles.remove(id);
+            Uri target = folderFileUris.remove(id);
+            try {
+                if (out != null) out.close();
+            } catch (IOException ignored) {
+                // Being discarded anyway.
+            }
+            deleteQuietly(target);
+            call.resolve();
+        });
+    }
+
+    /** The sub-folder with this name inside `parent`, created when missing. */
+    private Uri childFolder(Uri tree, Uri parent, String name) throws IOException {
+        ContentResolver resolver = getContext().getContentResolver();
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(parent));
+        String[] columns = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE };
+        try (Cursor cursor = resolver.query(children, columns, null, null, null)) {
+            while (cursor != null && cursor.moveToNext()) {
+                if (name.equals(cursor.getString(1)) && DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2))) {
+                    return DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0));
+                }
+            }
+        }
+        Uri created = DocumentsContract.createDocument(resolver, parent, DocumentsContract.Document.MIME_TYPE_DIR, name);
+        if (created == null) throw new IOException("Cannot create the folder " + name);
+        return created;
+    }
+
+    private void deleteQuietly(Uri document) {
+        if (document == null) return;
+        try {
+            DocumentsContract.deleteDocument(getContext().getContentResolver(), document);
+        } catch (Exception ignored) {
+            // Nothing else to do: a partial file may stay.
+        }
     }
 
     // ---------- Library import: an export read entry by entry ----------

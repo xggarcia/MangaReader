@@ -317,6 +317,17 @@
       "always": "The originals will be deleted from the folder as soon as the app has its copy."
     }
   },
+  "copyToFolder": {
+    "title": "Copy Comics to a Folder",
+    "explanation": "Pick or create a folder (for example, Documents › MangaReader) and each comic is copied there as a CBZ or CBR file, with a sub-folder per series. Then connect the phone to your computer over USB in “File transfer” mode and open that folder. Copying to the same folder again only adds what is new.",
+    "start": "Choose folder and copy",
+    "copying": "Copying to {{folder}}… {{percent}}%",
+    "done_one": "{{count}} comic copied to {{folder}}",
+    "done_other": "{{count}} comics copied to {{folder}}",
+    "skipped_one": "{{count}} was already in the folder",
+    "skipped_other": "{{count}} were already in the folder",
+    "computerHint": "Connect the phone to your computer over USB, choose “File transfer” in the phone's notification and open the folder from the file explorer."
+  },
   "transfer": {
     "title": "Move to Another Device",
     "export": "Export Library",

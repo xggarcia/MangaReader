@@ -31,6 +31,15 @@ export type StoredComicPrimitive = Omit<ComicPrimitive, AddedLaterField> &
   Partial<Pick<ComicPrimitive, AddedLaterField>>;
 
 const ARCHIVE_EXTENSION = /\.(cbz|cbr|zip|rar)$/i;
+/** Characters Windows, macOS and Android refuse in file and folder names. */
+const UNSAFE_NAME_CHARS = /[\\/:*?"<>|]/g;
+
+function safeName(name: string): string {
+  return name
+    .replace(UNSAFE_NAME_CHARS, '_')
+    .replace(/[. ]+$/, '')
+    .trim();
+}
 
 /** A comic stored in the library. Metadata comes from ComicInfo.xml or the file name. */
 export class Comic {
@@ -178,6 +187,20 @@ export class Comic {
       format: props.format,
       optimizedQuality: props.quality.toPrimitive(),
     });
+  }
+
+  /**
+   * Where a copy of its file goes in a folder outside the app (read from a computer): a
+   * sub-folder per series ("" without series) and the original name, with the extension of
+   * what is stored now (optimized copies are always CBZ).
+   */
+  getCopyTarget(): { folder: string; name: string } {
+    const extension = this.data.format === 'zip' ? 'cbz' : 'cbr';
+    const baseName = safeName(this.data.fileName.replace(ARCHIVE_EXTENSION, '')) || this.data.id;
+    return {
+      folder: this.data.series ? safeName(this.data.series) : '',
+      name: `${baseName}.${extension}`,
+    };
   }
 
   /** Whether a picked file is very likely this same comic (same name and size). */

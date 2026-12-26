@@ -31,12 +31,13 @@ import {
   deleteOriginal,
   deviceFileSource,
   findNewInFolder,
-  pickComicsFolder,
+  pickFolder,
   pickDeviceFiles,
   saveExportedFile,
   shareExportedFile,
   takeReceivedFiles,
 } from './deviceFiles';
+import { copyComicsToFolder } from './copyComicsToFolder';
 import { getComicCover } from './getComicCover';
 import { getComicFile } from './getComicFile';
 import { importComics } from './importComics';
@@ -122,11 +123,16 @@ export function createLibraryUseCases({
     findNewInFolder: findNewInFolder({ deviceFileRepository, comicRepository }),
     deviceFileSource: deviceFileSource({ deviceFileRepository }),
     deleteOriginal: deleteOriginal({ deviceFileRepository }),
-    pickComicsFolder: pickComicsFolder({ deviceFileRepository }),
+    pickFolder: pickFolder({ deviceFileRepository }),
     pickDeviceFiles: pickDeviceFiles({ deviceFileRepository }),
     takeReceivedFiles: takeReceivedFiles({ deviceFileRepository }),
     shareExportedFile: shareExportedFile({ deviceFileRepository }),
     saveExportedFile: saveExportedFile({ deviceFileRepository }),
+    copyComicsToFolder: copyComicsToFolder({
+      comicRepository,
+      comicFileRepository,
+      deviceFileRepository,
+    }),
     exportLibrary: exportLibrary({ ...exportRepositories, createWriter: createExportWriter }),
     importLibraryExport: importLibraryExport(exportRepositories),
     openExportReader,

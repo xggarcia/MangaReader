@@ -317,6 +317,17 @@
       "always": "Los originales se borrarán de la carpeta en cuanto la app tenga su copia."
     }
   },
+  "copyToFolder": {
+    "title": "Copiar cómics a una carpeta",
+    "explanation": "Elige o crea una carpeta (por ejemplo, Documentos › MangaReader) y se copiará cada cómic como archivo CBZ o CBR, con una subcarpeta por serie. Después conecta el móvil al ordenador por USB en modo «Transferencia de archivos» y abre esa carpeta. Si vuelves a copiar en la misma carpeta, solo se añade lo nuevo.",
+    "start": "Elegir carpeta y copiar",
+    "copying": "Copiando a {{folder}}… {{percent}} %",
+    "done_one": "{{count}} cómic copiado a {{folder}}",
+    "done_other": "{{count}} cómics copiados a {{folder}}",
+    "skipped_one": "{{count}} ya estaba en la carpeta",
+    "skipped_other": "{{count}} ya estaban en la carpeta",
+    "computerHint": "Conecta el móvil al ordenador por USB, elige «Transferencia de archivos» en la notificación del móvil y abre la carpeta desde el explorador de archivos."
+  },
   "transfer": {
     "title": "Pasar a otro dispositivo",
     "export": "Exportar biblioteca",
